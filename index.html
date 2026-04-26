@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>¡Tabla Periódica! — Juego de Química</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root {
+    /* Paleta neo-pop / arcade */
+    --bg: #fef9e7;
+    --bg-soft: #fff5d6;
+    --ink: #1a1033;
+    --ink-soft: #4a3a6e;
+    --primary: #ff3e8a;        /* magenta vibrante */
+    --primary-dark: #d91a6b;
+    --accent: #00d4d4;          /* cian */
+    --accent-dark: #00a8a8;
+    --yellow: #ffd700;
+    --yellow-dark: #f5b700;
+    --green: #2ecc71;
+    --green-dark: #1f9d54;
+    --red: #ff5151;
+    --red-dark: #e02020;
+    --purple: #9b59ff;
+    --orange: #ff8c1a;
+
+    --shadow-hard: 4px 4px 0 var(--ink);
+    --shadow-pop: 6px 6px 0 var(--ink);
+
+    /* Categorías de elementos — colores saturados estilo pop */
+    --cat-alkali: #ff6b9d;       /* rosa vibrante */
+    --cat-alkaline: #ff9234;     /* naranja */
+    --cat-transition: #ff5151;   /* rojo coral */
+    --cat-postT: #c4a35a;        /* dorado */
+    --cat-metalloid: #2ecc71;    /* verde lima */
+    --cat-nonmetal: #00d4d4;     /* cian */
+    --cat-halogen: #9b59ff;      /* violeta */
+    --cat-noble: #ff3e8a;        /* magenta */
+    --cat-lanthanide: #ffaa00;
+    --cat-actinide: #6b6bff;
+    --cat-unknown: #95a5a6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    font-family: 'Fredoka', 'Comic Sans MS', sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    font-weight: 500;
+  }
+
+  /* Patrón de puntos en el fondo */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: radial-gradient(var(--ink) 1.2px, transparent 1.5px);
+    background-size: 28px 28px;
+    opacity: 0.08;
+  }
+
+  /* Manchas de color estilo pop */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(255, 62, 138, 0.18), transparent 35%),
+      radial-gradient(circle at 92% 18%, rgba(0, 212, 212, 0.18), transparent 35%),
+      radial-gradient(circle at 80% 85%, rgba(255, 215, 0, 0.20), transparent 35%),
+      radial-gradient(circle at 15% 90%, rgba(155, 89, 255, 0.18), transparent 35%);
+  }
+
+  #root { position: relative; z-index: 1; }
+
+  /* ENCABEZADO */
+  .header {
+    padding: 2.5rem 1.5rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .eyebrow {
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+    font-weight: 400;
+  }
+
+  h1 {
+    font-family: 'Bowlby One', 'Fredoka', sans-serif;
+    font-weight: 400;
+    font-size: clamp(2.8rem, 8vw, 5.5rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-shadow:
+      4px 4px 0 var(--yellow),
+      8px 8px 0 var(--accent);
+    margin-bottom: 0.7rem;
+    transform: rotate(-1.5deg);
+    display: inline-block;
+  }
+
+  .subtitle {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    background: var(--yellow);
+    display: inline-block;
+    padding: 0.3rem 1rem;
+    border: 2.5px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 3px 3px 0 var(--ink);
+    transform: rotate(1deg);
+    margin-top: 0.5rem;
+  }
+
+  /* Sello/badge tipo sticker */
+  .stamp {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    background: var(--primary);
+    color: var(--bg);
+    padding: 0.6rem 0.9rem;
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    transform: rotate(8deg);
+    text-align: center;
+    line-height: 1.3;
+    border: 3px solid var(--ink);
+    border-radius: 12px;
+    box-shadow: var(--shadow-hard);
+  }
+
+  /* MENÚ */
+  .menu {
+    max-width: 1100px;
+    margin: 1.5rem auto 3rem;
+    padding: 0 1.5rem;
+  }
+
+  .menu-intro {
+    text-align: center;
+    font-size: 1.2rem;
+    color: var(--ink-soft);
+    margin-bottom: 2.5rem;
+    max-width: 650px;
+    margin-left: auto;
+    margin-right: auto;
+    font-weight: 500;
+  }
+
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* Cada tarjeta tiene un color distinto */
+  .mode-card {
+    background: var(--bg);
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    padding: 1.75rem 1.5rem;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s;
+    text-align: left;
+    font-family: inherit;
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+  }
+  .mode-card:nth-child(1) { background: var(--accent); }
+  .mode-card:nth-child(2) { background: var(--yellow); }
+  .mode-card:nth-child(3) { background: var(--primary); color: var(--bg); }
+  .mode-card:nth-child(4) { background: var(--purple); color: var(--bg); }
+  .mode-card:nth-child(3) .mode-desc, .mode-card:nth-child(4) .mode-desc { color: var(--bg); opacity: 0.95; }
+  .mode-card:nth-child(3) .mode-num, .mode-card:nth-child(4) .mode-num { color: var(--yellow); }
+  .mode-card:nth-child(3) .mode-icon, .mode-card:nth-child(4) .mode-icon { color: var(--bg); }
+
+  .mode-card:hover {
+    transform: translate(-4px, -4px) rotate(-1deg);
+    box-shadow: 10px 10px 0 var(--ink);
+  }
+  .mode-card:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .mode-num {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    margin-bottom: 0.3rem;
+    opacity: 0.7;
+  }
+
+  .mode-title {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1.05;
+    margin-bottom: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .mode-desc {
+    font-size: 1rem;
+    color: var(--ink);
+    line-height: 1.4;
+    opacity: 0.85;
+    font-weight: 500;
+  }
+
+  .mode-icon {
+    position: absolute;
+    top: 0.9rem;
+    right: 1rem;
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 2rem;
+    color: var(--ink);
+    opacity: 0.9;
+  }
+
+  /* BOTONES */
+  .btn {
+    background: var(--primary);
+    color: var(--bg);
+    border: 2.5px solid var(--ink);
+    border-radius: 12px;
+    padding: 0.75rem 1.4rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: var(--shadow-hard);
+  }
+  .btn:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+    background: var(--accent);
+    color: var(--ink);
+  }
+  .btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: 2px 2px 0 var(--ink); }
+
+  .btn-ghost {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .btn-ghost:hover:not(:disabled) { background: var(--yellow); color: var(--ink); }
+
+  /* VISTA DE JUEGO */
+  .game-view {
+    max-width: 1200px;
+    margin: 1.5rem auto;
+    padding: 0 1.5rem 3rem;
+  }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem 0 1.2rem;
+    border-bottom: 3px dashed var(--ink);
+    margin-bottom: 1.5rem;
+  }
+
+  .game-title-block {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+  }
+  .game-title-block h2 {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 2rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+  .game-title-block .label {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    color: var(--bg);
+    background: var(--primary);
+    padding: 0.25rem 0.7rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .stats {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stat {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    border: 2.5px solid var(--ink);
+    padding: 0.4rem 0.8rem;
+    background: var(--bg);
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 var(--ink);
+    text-transform: uppercase;
+  }
+  .stat .num {
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin-left: 0.4rem;
+    font-size: 1rem;
+    font-family: 'VT323', monospace;
+  }
+
+  /* TARJETA DE QUIZ */
+  .quiz-card {
+    background: var(--bg);
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 1.8rem;
+    position: relative;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-pop);
+  }
+
+  .question-label {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.15em;
+    color: var(--bg);
+    background: var(--ink);
+    text-transform: uppercase;
+    padding: 0.3rem 0.7rem;
+    display: inline-block;
+    margin-bottom: 0.9rem;
+    border-radius: 6px;
+  }
+
+  .question-text {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 1.6rem;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .clue-list {
+    list-style: none;
+    padding: 0.9rem 1rem;
+    margin: 1rem 0;
+    background: var(--bg-soft);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+  }
+  .clue-list li {
+    font-size: 1.05rem;
+    padding: 0.25rem 0;
+    display: flex;
+    gap: 0.6rem;
+    font-weight: 500;
+  }
+  .clue-list li::before {
+    content: "★";
+    color: var(--primary);
+    font-weight: bold;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.8rem;
+    margin-top: 1.2rem;
+  }
+
+  .opt-btn {
+    background: var(--bg);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    padding: 0.9rem 0.75rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.15s cubic-bezier(.34,1.56,.64,1);
+    text-align: center;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .opt-btn:hover:not(:disabled) {
+    background: var(--yellow);
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .opt-btn.correct {
+    background: var(--green);
+    color: var(--bg);
+    border-color: var(--ink);
+    animation: bounce 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .opt-btn.wrong {
+    background: var(--red);
+    color: var(--bg);
+    border-color: var(--ink);
+    animation: shake 0.4s;
+  }
+  .opt-btn:disabled { cursor: default; }
+
+  @keyframes bounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .feedback {
+    margin-top: 1rem;
+    padding: 1rem 1.2rem;
+    background: var(--bg-soft);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    font-size: 1.05rem;
+    font-weight: 500;
+    box-shadow: 3px 3px 0 var(--ink);
+    animation: pop-in 0.3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .feedback.success { background: #d4f7dd; border-color: var(--green-dark); }
+  .feedback.error { background: #ffd6d6; border-color: var(--red-dark); }
+
+  @keyframes pop-in {
+    0% { transform: scale(0.92); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* TABLA PERIÓDICA */
+  .pt-container {
+    overflow-x: auto;
+    padding: 0.5rem 0 1rem;
+  }
+  .pt-grid {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(38px, 1fr));
+    grid-auto-rows: minmax(38px, auto);
+    gap: 4px;
+    min-width: 760px;
+  }
+  .lan-act-grid {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(38px, 1fr));
+    gap: 4px;
+    min-width: 760px;
+    margin-top: 8px;
+  }
+  .lan-act-grid .pt-cell { grid-column: span 1; }
+  .lan-act-label {
+    grid-column: 1 / 4;
+    display: flex;
+    align-items: center;
+    font-family: 'VT323', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    padding-left: 0.5rem;
+    font-weight: 700;
+  }
+
+  .pt-cell {
+    aspect-ratio: 1 / 1;
+    background: var(--bg);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), box-shadow 0.15s;
+    padding: 2px;
+    overflow: hidden;
+  }
+  .pt-cell:hover {
+    transform: scale(1.18) rotate(-3deg);
+    z-index: 10;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .pt-cell .num {
+    font-family: 'VT323', monospace;
+    font-size: 0.7rem;
+    color: var(--ink);
+    line-height: 1;
+    align-self: flex-start;
+    padding-left: 2px;
+    font-weight: 700;
+  }
+  .pt-cell .sym {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+    line-height: 1;
+    color: var(--ink);
+  }
+  .pt-cell .nm {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.46rem;
+    line-height: 1;
+    color: var(--ink);
+    text-align: center;
+    margin-top: 1px;
+    opacity: 0.85;
+  }
+  .pt-cell.target {
+    box-shadow: 0 0 0 4px var(--primary), 0 0 12px var(--primary);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  .pt-cell.correct { background: var(--green); }
+  .pt-cell.correct .sym, .pt-cell.correct .num, .pt-cell.correct .nm { color: var(--bg); }
+  .pt-cell.wrong { background: var(--red); }
+  .pt-cell.wrong .sym, .pt-cell.wrong .num, .pt-cell.wrong .nm { color: var(--bg); }
+  .pt-cell.dimmed { opacity: 0.3; }
+  .pt-cell.hidden-info .sym,
+  .pt-cell.hidden-info .num,
+  .pt-cell.hidden-info .nm { visibility: hidden; }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+  }
+
+  /* Coloreado por categoría */
+  .cat-alkali { background: var(--cat-alkali); }
+  .cat-alkaline { background: var(--cat-alkaline); }
+  .cat-transition { background: var(--cat-transition); }
+  .cat-postT { background: var(--cat-postT); }
+  .cat-metalloid { background: var(--cat-metalloid); }
+  .cat-nonmetal { background: var(--cat-nonmetal); }
+  .cat-halogen { background: var(--cat-halogen); }
+  .cat-noble { background: var(--cat-noble); }
+  .cat-lanthanide { background: var(--cat-lanthanide); }
+  .cat-actinide { background: var(--cat-actinide); }
+  .cat-unknown { background: var(--cat-unknown); }
+
+  /* En las celdas coloreadas la tipografía sigue siendo oscura para contraste pop */
+
+  /* LEYENDA */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+    padding: 0.8rem;
+    background: var(--bg);
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .legend-swatch {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+  }
+
+  /* PANTALLA FINAL */
+  .end-screen {
+    text-align: center;
+    padding: 3rem 1rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .end-screen .score-big {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 7rem;
+    line-height: 1;
+    color: var(--primary);
+    margin: 1rem 0;
+    text-shadow:
+      4px 4px 0 var(--yellow),
+      8px 8px 0 var(--ink);
+    transform: rotate(-2deg);
+    display: inline-block;
+    animation: bounce-in 0.7s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes bounce-in {
+    0% { transform: scale(0) rotate(-30deg); }
+    60% { transform: scale(1.1) rotate(-2deg); }
+    100% { transform: scale(1) rotate(-2deg); }
+  }
+  .end-screen .verdict {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 1.4rem;
+    margin-bottom: 1.5rem;
+    color: var(--ink);
+    background: var(--yellow);
+    display: inline-block;
+    padding: 0.4rem 1.2rem;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow-hard);
+    transform: rotate(1deg);
+  }
+  .end-msg {
+    font-size: 1.2rem;
+    margin-bottom: 2rem;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .end-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+
+  /* INPUT */
+  .symbol-prompt {
+    background: var(--bg);
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    box-shadow: var(--shadow-pop);
+  }
+  .big-element-name {
+    font-family: 'Bowlby One', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1;
+    color: var(--primary);
+    margin: 0.5rem 0 1.2rem;
+    text-shadow: 3px 3px 0 var(--yellow);
+  }
+  .input-symbol {
+    background: var(--bg-soft);
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    padding: 0.8rem 1rem;
+    font-family: 'Bowlby One', sans-serif;
+    font-size: 2.2rem;
+    text-align: center;
+    width: 140px;
+    color: var(--ink);
+    box-shadow: var(--shadow-hard);
+  }
+  .input-symbol:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 4px 4px 0 var(--primary);
+  }
+
+  .row-actions { display: flex; gap: 0.7rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: fixed;
+    background: var(--ink);
+    color: var(--bg);
+    padding: 0.5rem 0.8rem;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    pointer-events: none;
+    z-index: 1000;
+    transform: translate(-50%, -100%);
+    margin-top: -10px;
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 var(--primary);
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 720px) {
+    .stamp { display: none; }
+    .game-header { flex-direction: column; align-items: flex-start; }
+    .pt-cell .nm { display: none; }
+    .input-symbol { width: 110px; font-size: 1.8rem; }
+    h1 { text-shadow: 3px 3px 0 var(--yellow), 6px 6px 0 var(--accent); }
+    .end-screen .score-big { font-size: 5rem; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ---------- DATOS DE ELEMENTOS ---------- */
+// Subset cuidadosamente elegido para nivel secundario - 50 elementos clave
+// con datos: nombre, símbolo, número atómico, masa, grupo, periodo, categoría, dato curioso
+const ELEMENTS = [
+  { z:1,  s:"H",  n:"Hidrógeno",   m:1.008,  g:1,  p:1, c:"nonmetal", fact:"El elemento más abundante del universo." },
+  { z:2,  s:"He", n:"Helio",       m:4.003,  g:18, p:1, c:"noble",    fact:"Segundo elemento más abundante en el universo. Hace tu voz aguda." },
+  { z:3,  s:"Li", n:"Litio",       m:6.94,   g:1,  p:2, c:"alkali",   fact:"Usado en baterías de celulares y en algunos medicamentos." },
+  { z:4,  s:"Be", n:"Berilio",     m:9.012,  g:2,  p:2, c:"alkaline", fact:"Muy ligero y rígido. Usado en aleaciones aeroespaciales." },
+  { z:5,  s:"B",  n:"Boro",        m:10.81,  g:13, p:2, c:"metalloid",fact:"Esencial para las plantas. Presente en el bórax." },
+  { z:6,  s:"C",  n:"Carbono",     m:12.011, g:14, p:2, c:"nonmetal", fact:"La base de toda la vida orgánica. Diamante y grafito son carbono puro." },
+  { z:7,  s:"N",  n:"Nitrógeno",   m:14.007, g:15, p:2, c:"nonmetal", fact:"Constituye el 78% del aire que respiramos." },
+  { z:8,  s:"O",  n:"Oxígeno",     m:15.999, g:16, p:2, c:"nonmetal", fact:"Indispensable para la respiración. Tercer elemento más abundante del universo." },
+  { z:9,  s:"F",  n:"Flúor",       m:18.998, g:17, p:2, c:"halogen",  fact:"El elemento más electronegativo. Está en la pasta dental." },
+  { z:10, s:"Ne", n:"Neón",        m:20.180, g:18, p:2, c:"noble",    fact:"Brilla con luz roja-anaranjada en los tubos publicitarios." },
+  { z:11, s:"Na", n:"Sodio",       m:22.990, g:1,  p:3, c:"alkali",   fact:"Reacciona violentamente con el agua. Forma la sal de mesa con el cloro." },
+  { z:12, s:"Mg", n:"Magnesio",    m:24.305, g:2,  p:3, c:"alkaline", fact:"Arde con una llama blanca cegadora. Está en la clorofila." },
+  { z:13, s:"Al", n:"Aluminio",    m:26.982, g:13, p:3, c:"postT",    fact:"El metal más abundante en la corteza terrestre." },
+  { z:14, s:"Si", n:"Silicio",     m:28.085, g:14, p:3, c:"metalloid",fact:"La base de los chips electrónicos y del vidrio." },
+  { z:15, s:"P",  n:"Fósforo",     m:30.974, g:15, p:3, c:"nonmetal", fact:"Esencial en el ADN. Su nombre significa 'portador de luz'." },
+  { z:16, s:"S",  n:"Azufre",      m:32.06,  g:16, p:3, c:"nonmetal", fact:"Conocido desde la antigüedad. Huele a huevo podrido en compuestos." },
+  { z:17, s:"Cl", n:"Cloro",       m:35.45,  g:17, p:3, c:"halogen",  fact:"Gas verdoso y tóxico. Se usa para desinfectar piscinas y agua potable." },
+  { z:18, s:"Ar", n:"Argón",       m:39.948, g:18, p:3, c:"noble",    fact:"Tercer gas más abundante en la atmósfera. Llena las lámparas incandescentes." },
+  { z:19, s:"K",  n:"Potasio",     m:39.098, g:1,  p:4, c:"alkali",   fact:"Las bananas son ricas en potasio. Esencial para los nervios." },
+  { z:20, s:"Ca", n:"Calcio",      m:40.078, g:2,  p:4, c:"alkaline", fact:"Forma huesos y dientes. Está en la leche y el queso." },
+  { z:21, s:"Sc", n:"Escandio",    m:44.956, g:3,  p:4, c:"transition",fact:"Su nombre viene de Escandinavia, donde fue descubierto." },
+  { z:22, s:"Ti", n:"Titanio",     m:47.867, g:4,  p:4, c:"transition",fact:"Tan fuerte como el acero pero mucho más liviano. Usado en prótesis." },
+  { z:23, s:"V",  n:"Vanadio",     m:50.942, g:5,  p:4, c:"transition",fact:"Se usa para endurecer aceros." },
+  { z:24, s:"Cr", n:"Cromo",       m:51.996, g:6,  p:4, c:"transition",fact:"Da el color verde a la esmeralda y rojo al rubí." },
+  { z:25, s:"Mn", n:"Manganeso",   m:54.938, g:7,  p:4, c:"transition",fact:"Da el color violeta al permanganato de potasio." },
+  { z:26, s:"Fe", n:"Hierro",      m:55.845, g:8,  p:4, c:"transition",fact:"Está en la sangre (hemoglobina). Forma el núcleo de la Tierra." },
+  { z:27, s:"Co", n:"Cobalto",     m:58.933, g:9,  p:4, c:"transition",fact:"Da el color azul a vidrios y pinturas. En la vitamina B12." },
+  { z:28, s:"Ni", n:"Níquel",      m:58.693, g:10, p:4, c:"transition",fact:"Las monedas de muchos países lo contienen." },
+  { z:29, s:"Cu", n:"Cobre",       m:63.546, g:11, p:4, c:"transition",fact:"Excelente conductor eléctrico. Se vuelve verde al oxidarse." },
+  { z:30, s:"Zn", n:"Zinc",        m:65.38,  g:12, p:4, c:"transition",fact:"Esencial para el sistema inmunológico." },
+  { z:33, s:"As", n:"Arsénico",    m:74.922, g:15, p:4, c:"metalloid",fact:"Famoso veneno histórico. También usado en semiconductores." },
+  { z:35, s:"Br", n:"Bromo",       m:79.904, g:17, p:4, c:"halogen",  fact:"Único no metal líquido a temperatura ambiente. Color rojizo." },
+  { z:36, s:"Kr", n:"Kriptón",     m:83.798, g:18, p:4, c:"noble",    fact:"Su nombre significa 'oculto'. NO es de Krypton de Superman." },
+  { z:47, s:"Ag", n:"Plata",       m:107.868,g:11, p:5, c:"transition",fact:"El mejor conductor eléctrico de todos los metales." },
+  { z:53, s:"I",  n:"Yodo",        m:126.904,g:17, p:5, c:"halogen",  fact:"Es violeta como sólido. Esencial para la tiroides." },
+  { z:54, s:"Xe", n:"Xenón",       m:131.293,g:18, p:5, c:"noble",    fact:"Usado en faros de autos de alta gama y lámparas de flash." },
+  { z:74, s:"W",  n:"Wolframio",   m:183.84, g:6,  p:6, c:"transition",fact:"Tiene el punto de fusión más alto de todos los metales." },
+  { z:78, s:"Pt", n:"Platino",     m:195.084,g:10, p:6, c:"transition",fact:"Más raro y precioso que el oro. Usado en convertidores catalíticos." },
+  { z:79, s:"Au", n:"Oro",         m:196.967,g:11, p:6, c:"transition",fact:"No se oxida. Su símbolo viene del latín 'aurum'." },
+  { z:80, s:"Hg", n:"Mercurio",    m:200.592,g:12, p:6, c:"transition",fact:"Único metal líquido a temperatura ambiente. Tóxico." },
+  { z:82, s:"Pb", n:"Plomo",       m:207.2,  g:14, p:6, c:"postT",    fact:"Muy denso y maleable. Tóxico, ya no se usa en cañerías." },
+  { z:86, s:"Rn", n:"Radón",       m:222,    g:18, p:6, c:"noble",    fact:"Gas radiactivo natural. Puede acumularse en sótanos." },
+  { z:92, s:"U",  n:"Uranio",      m:238.029,g:0,  p:7, c:"actinide", fact:"Combustible nuclear. Lleva el nombre del planeta Urano." },
+];
+
+const CAT_LABELS = {
+  alkali: "Metales alcalinos", alkaline: "Alcalinotérreos",
+  transition: "Metales de transición", postT: "Metales del bloque p",
+  metalloid: "Metaloides", nonmetal: "No metales",
+  halogen: "Halógenos", noble: "Gases nobles",
+  lanthanide: "Lantánidos", actinide: "Actínidos"
+};
+
+/* ---------- TABLA PERIÓDICA COMPLETA (118 elementos) PARA RENDERIZADO ---------- */
+const FULL_TABLE = [
+  // Period 1
+  {z:1,s:"H",n:"Hidrógeno",g:1,p:1,c:"nonmetal"},
+  {z:2,s:"He",n:"Helio",g:18,p:1,c:"noble"},
+  // Period 2
+  {z:3,s:"Li",n:"Litio",g:1,p:2,c:"alkali"},
+  {z:4,s:"Be",n:"Berilio",g:2,p:2,c:"alkaline"},
+  {z:5,s:"B",n:"Boro",g:13,p:2,c:"metalloid"},
+  {z:6,s:"C",n:"Carbono",g:14,p:2,c:"nonmetal"},
+  {z:7,s:"N",n:"Nitrógeno",g:15,p:2,c:"nonmetal"},
+  {z:8,s:"O",n:"Oxígeno",g:16,p:2,c:"nonmetal"},
+  {z:9,s:"F",n:"Flúor",g:17,p:2,c:"halogen"},
+  {z:10,s:"Ne",n:"Neón",g:18,p:2,c:"noble"},
+  // Period 3
+  {z:11,s:"Na",n:"Sodio",g:1,p:3,c:"alkali"},
+  {z:12,s:"Mg",n:"Magnesio",g:2,p:3,c:"alkaline"},
+  {z:13,s:"Al",n:"Aluminio",g:13,p:3,c:"postT"},
+  {z:14,s:"Si",n:"Silicio",g:14,p:3,c:"metalloid"},
+  {z:15,s:"P",n:"Fósforo",g:15,p:3,c:"nonmetal"},
+  {z:16,s:"S",n:"Azufre",g:16,p:3,c:"nonmetal"},
+  {z:17,s:"Cl",n:"Cloro",g:17,p:3,c:"halogen"},
+  {z:18,s:"Ar",n:"Argón",g:18,p:3,c:"noble"},
+  // Period 4
+  {z:19,s:"K",n:"Potasio",g:1,p:4,c:"alkali"},
+  {z:20,s:"Ca",n:"Calcio",g:2,p:4,c:"alkaline"},
+  {z:21,s:"Sc",n:"Escandio",g:3,p:4,c:"transition"},
+  {z:22,s:"Ti",n:"Titanio",g:4,p:4,c:"transition"},
+  {z:23,s:"V",n:"Vanadio",g:5,p:4,c:"transition"},
+  {z:24,s:"Cr",n:"Cromo",g:6,p:4,c:"transition"},
+  {z:25,s:"Mn",n:"Manganeso",g:7,p:4,c:"transition"},
+  {z:26,s:"Fe",n:"Hierro",g:8,p:4,c:"transition"},
+  {z:27,s:"Co",n:"Cobalto",g:9,p:4,c:"transition"},
+  {z:28,s:"Ni",n:"Níquel",g:10,p:4,c:"transition"},
+  {z:29,s:"Cu",n:"Cobre",g:11,p:4,c:"transition"},
+  {z:30,s:"Zn",n:"Zinc",g:12,p:4,c:"transition"},
+  {z:31,s:"Ga",n:"Galio",g:13,p:4,c:"postT"},
+  {z:32,s:"Ge",n:"Germanio",g:14,p:4,c:"metalloid"},
+  {z:33,s:"As",n:"Arsénico",g:15,p:4,c:"metalloid"},
+  {z:34,s:"Se",n:"Selenio",g:16,p:4,c:"nonmetal"},
+  {z:35,s:"Br",n:"Bromo",g:17,p:4,c:"halogen"},
+  {z:36,s:"Kr",n:"Kriptón",g:18,p:4,c:"noble"},
+  // Period 5
+  {z:37,s:"Rb",n:"Rubidio",g:1,p:5,c:"alkali"},
+  {z:38,s:"Sr",n:"Estroncio",g:2,p:5,c:"alkaline"},
+  {z:39,s:"Y",n:"Itrio",g:3,p:5,c:"transition"},
+  {z:40,s:"Zr",n:"Zirconio",g:4,p:5,c:"transition"},
+  {z:41,s:"Nb",n:"Niobio",g:5,p:5,c:"transition"},
+  {z:42,s:"Mo",n:"Molibdeno",g:6,p:5,c:"transition"},
+  {z:43,s:"Tc",n:"Tecnecio",g:7,p:5,c:"transition"},
+  {z:44,s:"Ru",n:"Rutenio",g:8,p:5,c:"transition"},
+  {z:45,s:"Rh",n:"Rodio",g:9,p:5,c:"transition"},
+  {z:46,s:"Pd",n:"Paladio",g:10,p:5,c:"transition"},
+  {z:47,s:"Ag",n:"Plata",g:11,p:5,c:"transition"},
+  {z:48,s:"Cd",n:"Cadmio",g:12,p:5,c:"transition"},
+  {z:49,s:"In",n:"Indio",g:13,p:5,c:"postT"},
+  {z:50,s:"Sn",n:"Estaño",g:14,p:5,c:"postT"},
+  {z:51,s:"Sb",n:"Antimonio",g:15,p:5,c:"metalloid"},
+  {z:52,s:"Te",n:"Telurio",g:16,p:5,c:"metalloid"},
+  {z:53,s:"I",n:"Yodo",g:17,p:5,c:"halogen"},
+  {z:54,s:"Xe",n:"Xenón",g:18,p:5,c:"noble"},
+  // Period 6
+  {z:55,s:"Cs",n:"Cesio",g:1,p:6,c:"alkali"},
+  {z:56,s:"Ba",n:"Bario",g:2,p:6,c:"alkaline"},
+  {z:57,s:"La",n:"Lantano",g:3,p:6,c:"lanthanide",lan:1},
+  {z:72,s:"Hf",n:"Hafnio",g:4,p:6,c:"transition"},
+  {z:73,s:"Ta",n:"Tantalio",g:5,p:6,c:"transition"},
+  {z:74,s:"W",n:"Wolframio",g:6,p:6,c:"transition"},
+  {z:75,s:"Re",n:"Renio",g:7,p:6,c:"transition"},
+  {z:76,s:"Os",n:"Osmio",g:8,p:6,c:"transition"},
+  {z:77,s:"Ir",n:"Iridio",g:9,p:6,c:"transition"},
+  {z:78,s:"Pt",n:"Platino",g:10,p:6,c:"transition"},
+  {z:79,s:"Au",n:"Oro",g:11,p:6,c:"transition"},
+  {z:80,s:"Hg",n:"Mercurio",g:12,p:6,c:"transition"},
+  {z:81,s:"Tl",n:"Talio",g:13,p:6,c:"postT"},
+  {z:82,s:"Pb",n:"Plomo",g:14,p:6,c:"postT"},
+  {z:83,s:"Bi",n:"Bismuto",g:15,p:6,c:"postT"},
+  {z:84,s:"Po",n:"Polonio",g:16,p:6,c:"postT"},
+  {z:85,s:"At",n:"Astato",g:17,p:6,c:"halogen"},
+  {z:86,s:"Rn",n:"Radón",g:18,p:6,c:"noble"},
+  // Period 7
+  {z:87,s:"Fr",n:"Francio",g:1,p:7,c:"alkali"},
+  {z:88,s:"Ra",n:"Radio",g:2,p:7,c:"alkaline"},
+  {z:89,s:"Ac",n:"Actinio",g:3,p:7,c:"actinide",lan:2},
+  {z:104,s:"Rf",n:"Rutherfordio",g:4,p:7,c:"transition"},
+  {z:105,s:"Db",n:"Dubnio",g:5,p:7,c:"transition"},
+  {z:106,s:"Sg",n:"Seaborgio",g:6,p:7,c:"transition"},
+  {z:107,s:"Bh",n:"Bohrio",g:7,p:7,c:"transition"},
+  {z:108,s:"Hs",n:"Hassio",g:8,p:7,c:"transition"},
+  {z:109,s:"Mt",n:"Meitnerio",g:9,p:7,c:"unknown"},
+  {z:110,s:"Ds",n:"Darmstatio",g:10,p:7,c:"unknown"},
+  {z:111,s:"Rg",n:"Roentgenio",g:11,p:7,c:"unknown"},
+  {z:112,s:"Cn",n:"Copernicio",g:12,p:7,c:"transition"},
+  {z:113,s:"Nh",n:"Nihonio",g:13,p:7,c:"unknown"},
+  {z:114,s:"Fl",n:"Flerovio",g:14,p:7,c:"unknown"},
+  {z:115,s:"Mc",n:"Moscovio",g:15,p:7,c:"unknown"},
+  {z:116,s:"Lv",n:"Livermorio",g:16,p:7,c:"unknown"},
+  {z:117,s:"Ts",n:"Teneso",g:17,p:7,c:"unknown"},
+  {z:118,s:"Og",n:"Oganesón",g:18,p:7,c:"unknown"},
+];
+
+// Lantánidos (z 58-71) y actínidos (z 90-103) en filas aparte
+const LANTHANIDES = [
+  {z:58,s:"Ce",n:"Cerio",c:"lanthanide"},{z:59,s:"Pr",n:"Praseodimio",c:"lanthanide"},
+  {z:60,s:"Nd",n:"Neodimio",c:"lanthanide"},{z:61,s:"Pm",n:"Prometio",c:"lanthanide"},
+  {z:62,s:"Sm",n:"Samario",c:"lanthanide"},{z:63,s:"Eu",n:"Europio",c:"lanthanide"},
+  {z:64,s:"Gd",n:"Gadolinio",c:"lanthanide"},{z:65,s:"Tb",n:"Terbio",c:"lanthanide"},
+  {z:66,s:"Dy",n:"Disprosio",c:"lanthanide"},{z:67,s:"Ho",n:"Holmio",c:"lanthanide"},
+  {z:68,s:"Er",n:"Erbio",c:"lanthanide"},{z:69,s:"Tm",n:"Tulio",c:"lanthanide"},
+  {z:70,s:"Yb",n:"Iterbio",c:"lanthanide"},{z:71,s:"Lu",n:"Lutecio",c:"lanthanide"},
+];
+const ACTINIDES = [
+  {z:90,s:"Th",n:"Torio",c:"actinide"},{z:91,s:"Pa",n:"Protactinio",c:"actinide"},
+  {z:92,s:"U",n:"Uranio",c:"actinide"},{z:93,s:"Np",n:"Neptunio",c:"actinide"},
+  {z:94,s:"Pu",n:"Plutonio",c:"actinide"},{z:95,s:"Am",n:"Americio",c:"actinide"},
+  {z:96,s:"Cm",n:"Curio",c:"actinide"},{z:97,s:"Bk",n:"Berkelio",c:"actinide"},
+  {z:98,s:"Cf",n:"Californio",c:"actinide"},{z:99,s:"Es",n:"Einstenio",c:"actinide"},
+  {z:100,s:"Fm",n:"Fermio",c:"actinide"},{z:101,s:"Md",n:"Mendelevio",c:"actinide"},
+  {z:102,s:"No",n:"Nobelio",c:"actinide"},{z:103,s:"Lr",n:"Laurencio",c:"actinide"},
+];
+
+/* ---------- UTILIDADES ---------- */
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const pickRandom = arr => arr[Math.floor(Math.random() * arr.length)];
+
+/* ---------- COMPONENTE: TABLA PERIÓDICA RENDERIZADA ---------- */
+function PeriodicTable({ onCellClick, targetZ, revealedZ, wrongZ, hideAll, dimNonMatching, matchFn, showTooltip }) {
+  const [hover, setHover] = useState(null);
+
+  const cellAt = (g, p) => {
+    const el = FULL_TABLE.find(e => e.g === g && e.p === p);
+    return el;
+  };
+
+  // Fila para la tabla principal
+  const renderCell = (el, key) => {
+    if (!el) return <div key={key} className="pt-cell" style={{ visibility: 'hidden' }} />;
+    const isTarget = targetZ === el.z;
+    const isRevealed = revealedZ && revealedZ.includes(el.z);
+    const isWrong = wrongZ && wrongZ.includes(el.z);
+    const dim = dimNonMatching && !matchFn(el);
+    const hidden = hideAll && !isRevealed && !isWrong;
+
+    let className = `pt-cell cat-${el.c}`;
+    if (isTarget && !isRevealed) className += " target";
+    if (isRevealed) className += " correct";
+    if (isWrong) className += " wrong";
+    if (dim) className += " dimmed";
+    if (hidden && !isTarget) className += " hidden-info";
+
+    return (
+      <button
+        key={key}
+        className={className}
+        style={{ gridColumn: el.g, gridRow: el.p }}
+        onClick={() => onCellClick && onCellClick(el)}
+        onMouseEnter={(e) => showTooltip && setHover({ el, x: e.clientX, y: e.clientY })}
+        onMouseMove={(e) => showTooltip && hover && setHover({ el, x: e.clientX, y: e.clientY })}
+        onMouseLeave={() => setHover(null)}
+        aria-label={`${el.n}, número atómico ${el.z}`}
+      >
+        <span className="num">{el.z}</span>
+        <span className="sym">{el.s}</span>
+        <span className="nm">{el.n}</span>
+      </button>
+    );
+  };
+
+  // Marcadores de lantánidos/actínidos
+  const laMarker = { z: 0, s: "57-71", n: "Lantánidos", g: 3, p: 6, c: "lanthanide" };
+  const acMarker = { z: 0, s: "89-103", n: "Actínidos", g: 3, p: 7, c: "actinide" };
+
+  return (
+    <div className="pt-container">
+      <div className="pt-grid">
+        {FULL_TABLE.filter(e => !(e.g === 3 && (e.p === 6 || e.p === 7) && (e.lan === 1 || e.lan === 2)))
+                  .map((el, i) => renderCell(el, `m-${el.z}`))}
+        {/* Marcadores en lugar de La (z=57) y Ac (z=89) */}
+        <div key="lan-marker" className="pt-cell cat-lanthanide" style={{gridColumn: 3, gridRow: 6, opacity: 0.7}}>
+          <span className="sym" style={{fontSize: '0.8rem'}}>57-71</span>
+        </div>
+        <div key="act-marker" className="pt-cell cat-actinide" style={{gridColumn: 3, gridRow: 7, opacity: 0.7}}>
+          <span className="sym" style={{fontSize: '0.8rem'}}>89-103</span>
+        </div>
+      </div>
+      <div className="lan-act-grid" style={{marginTop: "10px"}}>
+        <div className="lan-act-label">Lantánidos →</div>
+        {LANTHANIDES.map((el, i) => {
+          const enriched = { ...el, g: i + 4, p: 1 };
+          const isTarget = targetZ === el.z;
+          const isRevealed = revealedZ && revealedZ.includes(el.z);
+          const isWrong = wrongZ && wrongZ.includes(el.z);
+          const dim = dimNonMatching && !matchFn(enriched);
+          const hidden = hideAll && !isRevealed && !isWrong;
+          let className = `pt-cell cat-${el.c}`;
+          if (isTarget && !isRevealed) className += " target";
+          if (isRevealed) className += " correct";
+          if (isWrong) className += " wrong";
+          if (dim) className += " dimmed";
+          if (hidden && !isTarget) className += " hidden-info";
+          return (
+            <button key={`l-${el.z}`}
+              className={className}
+              style={{gridColumn: i + 4}}
+              onClick={() => onCellClick && onCellClick(enriched)}
+              onMouseEnter={(e) => showTooltip && setHover({ el: enriched, x: e.clientX, y: e.clientY })}
+              onMouseMove={(e) => showTooltip && hover && setHover({ el: enriched, x: e.clientX, y: e.clientY })}
+              onMouseLeave={() => setHover(null)}
+            >
+              <span className="num">{el.z}</span>
+              <span className="sym">{el.s}</span>
+              <span className="nm">{el.n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="lan-act-grid" style={{marginTop: "3px"}}>
+        <div className="lan-act-label">Actínidos →</div>
+        {ACTINIDES.map((el, i) => {
+          const enriched = { ...el, g: i + 4, p: 1 };
+          const isTarget = targetZ === el.z;
+          const isRevealed = revealedZ && revealedZ.includes(el.z);
+          const isWrong = wrongZ && wrongZ.includes(el.z);
+          const dim = dimNonMatching && !matchFn(enriched);
+          const hidden = hideAll && !isRevealed && !isWrong;
+          let className = `pt-cell cat-${el.c}`;
+          if (isTarget && !isRevealed) className += " target";
+          if (isRevealed) className += " correct";
+          if (isWrong) className += " wrong";
+          if (dim) className += " dimmed";
+          if (hidden && !isTarget) className += " hidden-info";
+          return (
+            <button key={`a-${el.z}`}
+              className={className}
+              style={{gridColumn: i + 4}}
+              onClick={() => onCellClick && onCellClick(enriched)}
+              onMouseEnter={(e) => showTooltip && setHover({ el: enriched, x: e.clientX, y: e.clientY })}
+              onMouseMove={(e) => showTooltip && hover && setHover({ el: enriched, x: e.clientX, y: e.clientY })}
+              onMouseLeave={() => setHover(null)}
+            >
+              <span className="num">{el.z}</span>
+              <span className="sym">{el.s}</span>
+              <span className="nm">{el.n}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {hover && showTooltip && (
+        <div className="tooltip" style={{left: hover.x, top: hover.y}}>
+          {hover.el.z ? `${hover.el.z} · ${hover.el.s} · ${hover.el.n}` : hover.el.n}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- LEYENDA DE CATEGORÍAS ---------- */
+function CategoryLegend() {
+  const items = [
+    ["alkali","Alcalinos"],["alkaline","Alcalinotérreos"],
+    ["transition","Transición"],["postT","Post-transición"],
+    ["metalloid","Metaloides"],["nonmetal","No metales"],
+    ["halogen","Halógenos"],["noble","Gases nobles"],
+    ["lanthanide","Lantánidos"],["actinide","Actínidos"]
+  ];
+  return (
+    <div className="legend">
+      {items.map(([c,l]) => (
+        <div key={c} className="legend-item">
+          <div className={`legend-swatch cat-${c}`}></div>
+          <span>{l}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- MODO 1: ¿QUÉ ELEMENTO ES? (con dificultad progresiva) ---------- */
+function ModoIdentificar({ onExit, onComplete }) {
+  // Banco progresivo: empezamos con elementos comunes y vamos a más sutiles.
+  // En los niveles más difíciles ocultamos algunas pistas y mezclamos opciones del mismo grupo.
+  const [questions] = useState(() => {
+    const easy = ELEMENTS.filter(e =>
+      ["H","O","N","C","Na","Cl","Fe","Au","Ag","Cu","He","Mg","Ca","K","Al","S"].includes(e.s)
+    );
+    const medium = ELEMENTS.filter(e =>
+      ["F","Br","I","Ne","Ar","Kr","Xe","Li","Zn","Ni","Pb","Sn","P","Si","B"].includes(e.s)
+    );
+    const hard = ELEMENTS.filter(e =>
+      ["Sc","Ti","V","Cr","Mn","Co","As","W","Pt","Hg","Rn","U","Be","Mo","Pd","Cs"].includes(e.s)
+    );
+    return [
+      ...shuffle(easy).slice(0, 4),
+      ...shuffle(medium).slice(0, 3),
+      ...shuffle(hard).slice(0, 3),
+    ];
+  });
+
+  const [round, setRound] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+
+  const current = questions[round];
+  const difficulty = round < 4 ? "easy" : round < 7 ? "medium" : "hard";
+  const difficultyLabel = round < 4 ? "Fácil" : round < 7 ? "Medio" : "Difícil";
+
+  const options = useMemo(() => {
+    if (!current) return [];
+    // En dificultad alta, los distractores son del mismo grupo o categoría para que sea más difícil
+    let pool = ELEMENTS.filter(e => e.z !== current.z);
+    if (difficulty === "hard") {
+      const sameCat = pool.filter(e => e.c === current.c);
+      const sameGroup = pool.filter(e => e.g === current.g);
+      const tricky = [...new Set([...sameCat, ...sameGroup])];
+      pool = tricky.length >= 3 ? tricky : pool;
+    } else if (difficulty === "medium") {
+      const sameCat = pool.filter(e => e.c === current.c);
+      pool = sameCat.length >= 3 ? sameCat : pool;
+    }
+    const others = shuffle(pool).slice(0, 3);
+    return shuffle([current, ...others]);
+  }, [round]);
+
+  const answer = (el) => {
+    if (selected) return;
+    setSelected(el);
+    if (el.z === current.z) {
+      setScore(s => s + 1);
+      setFeedback({ ok: true, text: `¡Correcto! ${current.fact}` });
+    } else {
+      setFeedback({ ok: false, text: `La respuesta era ${current.n} (${current.s}). ${current.fact}` });
+    }
+  };
+
+  const next = () => {
+    if (round + 1 >= questions.length) {
+      onComplete(score, questions.length);
+      return;
+    }
+    setRound(r => r + 1);
+    setSelected(null);
+    setFeedback(null);
+  };
+
+  // En modo difícil, ocultamos masa atómica para forzar a usar otras pistas
+  const showMasa = difficulty !== "hard";
+
+  return (
+    <div className="game-view">
+      <div className="game-header">
+        <div className="game-title-block">
+          <div className="label">Modo 01</div>
+          <h2>Identifica el elemento</h2>
+        </div>
+        <div className="stats">
+          <div className="stat">Nivel <span className="num">{difficultyLabel}</span></div>
+          <div className="stat">Pregunta <span className="num">{round + 1}/{questions.length}</span></div>
+          <div className="stat">Aciertos <span className="num">{score}</span></div>
+          <button className="btn btn-ghost" onClick={onExit}>← Menú</button>
+        </div>
+      </div>
+
+      <div className="quiz-card">
+        <div className="question-label">Pistas</div>
+        <p className="question-text">¿Qué elemento estoy describiendo?</p>
+        <ul className="clue-list">
+          <li>Número atómico: <strong>{current.z}</strong></li>
+          <li>Periodo: <strong>{current.p}</strong> · Grupo: <strong>{current.g || "—"}</strong></li>
+          {showMasa && <li>Masa atómica: <strong>{current.m} u</strong></li>}
+          <li>Categoría: <strong>{CAT_LABELS[current.c] || current.c}</strong></li>
+        </ul>
+
+        <div className="options">
+          {options.map(opt => {
+            let cls = "opt-btn";
+            if (selected) {
+              if (opt.z === current.z) cls += " correct";
+              else if (opt.z === selected.z) cls += " wrong";
+            }
+            return (
+              <button key={opt.z} className={cls} disabled={!!selected} onClick={() => answer(opt)}>
+                {opt.n} <span style={{opacity: 0.7, fontFamily: 'VT323, monospace', fontSize: '0.8rem'}}>({opt.s})</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {feedback && (
+          <>
+            <div className={`feedback ${feedback.ok ? "success" : "error"}`}>{feedback.text}</div>
+            <div className="row-actions">
+              <button className="btn" onClick={next}>
+                {round + 1 >= questions.length ? "Ver resultados" : "Siguiente →"}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- MODO 02: CLASIFICAR ELEMENTO POR CATEGORÍA ----------
+   Dificultad progresiva: empieza con elementos comunes (H, O, Na, Cl...)
+   y avanza a casos más sutiles (metaloides, post-transición, etc.).
+   El alumno debe elegir entre:
+   - Metal (alcalino / alcalinotérreo / transición / post-transición)
+   - No metal
+   - Halógeno
+   - Gas noble
+   - Metaloide
+*/
+function ModoClasificar({ onExit, onComplete }) {
+  // Mapeo de categoría química → respuesta correcta del juego
+  // Agrupamos categorías sutiles para no confundir al alumno (post-transición = "Metal")
+  const categoryToAnswer = (c) => {
+    if (c === "alkali") return "alkali";
+    if (c === "alkaline") return "alkaline";
+    if (c === "transition") return "transition";
+    if (c === "postT") return "metal";       // simplificado: metales del bloque p
+    if (c === "metalloid") return "metalloid";
+    if (c === "nonmetal") return "nonmetal";
+    if (c === "halogen") return "halogen";
+    if (c === "noble") return "noble";
+    if (c === "lanthanide" || c === "actinide") return "transition";
+    return "metal";
+  };
+
+  const ANSWERS = [
+    { id: "alkali",     label: "Metal alcalino",       cat: "alkali" },
+    { id: "alkaline",   label: "Alcalinotérreo",       cat: "alkaline" },
+    { id: "transition", label: "Metal de transición",  cat: "transition" },
+    { id: "metal",      label: "Metal (otros)",        cat: "postT" },
+    { id: "metalloid",  label: "Metaloide",            cat: "metalloid" },
+    { id: "nonmetal",   label: "No metal",             cat: "nonmetal" },
+    { id: "halogen",    label: "Halógeno",             cat: "halogen" },
+    { id: "noble",      label: "Gas noble",            cat: "noble" },
+  ];
+
+  // Construyo cola progresiva: 4 fáciles + 3 medias + 3 difíciles
+  const [questions] = useState(() => {
+    const easy = ELEMENTS.filter(e =>
+      ["H","O","Na","Cl","Fe","Au","He","Ne","Mg","Ca","K","Cu","Ag"].includes(e.s)
+    );
+    const medium = ELEMENTS.filter(e =>
+      ["F","Br","Ar","Kr","Xe","Li","Zn","Ni","Al","Pb","S","N","C","P"].includes(e.s)
+    );
+    const hard = ELEMENTS.filter(e =>
+      ["Si","B","As","Ti","V","Cr","Mn","Co","Sc","Pt","Hg","W","I","Rn","U","Be"].includes(e.s)
+    );
+    return [
+      ...shuffle(easy).slice(0, 4),
+      ...shuffle(medium).slice(0, 3),
+      ...shuffle(hard).slice(0, 3),
+    ];
+  });
+
+  const [round, setRound] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selected, setSelected] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+
+  const current = questions[round];
+  const correctId = categoryToAnswer(current.c);
+
+  const explanation = (el) => {
+    const reasons = {
+      alkali:     `${el.n} está en el grupo 1 (excepto el H). Los metales alcalinos son muy reactivos y forman cationes +1.`,
+      alkaline:   `${el.n} está en el grupo 2. Los alcalinotérreos forman cationes +2 y son menos reactivos que los alcalinos.`,
+      transition: `${el.n} es un metal de transición (grupos 3-12). Pueden formar varios cationes y muchos compuestos coloreados.`,
+      postT:      `${el.n} es un metal del bloque p (grupos 13-16). Más blando y menos reactivo que los alcalinos.`,
+      metalloid:  `${el.n} es un metaloide: comparte propiedades de metales y no metales. Esencial en semiconductores.`,
+      nonmetal:   `${el.n} es un no metal. Mal conductor, tiende a ganar electrones para formar aniones.`,
+      halogen:    `${el.n} está en el grupo 17. Los halógenos son muy reactivos y forman aniones -1.`,
+      noble:      `${el.n} está en el grupo 18. Los gases nobles tienen su capa de valencia completa: casi no reaccionan.`,
+    };
+    return reasons[el.c] || "";
+  };
+
+  const answer = (ans) => {
+    if (selected) return;
+    setSelected(ans);
+    if (ans.id === correctId) {
+      setScore(s => s + 1);
+      setFeedback({ ok: true, text: `¡Correcto! ${explanation(current)}` });
+    } else {
+      const correctLabel = ANSWERS.find(a => a.id === correctId)?.label || "";
+      setFeedback({ ok: false, text: `Era "${correctLabel}". ${explanation(current)}` });
+    }
+  };
+
+  const next = () => {
+    if (round + 1 >= questions.length) {
+      onComplete(score, questions.length);
+      return;
+    }
+    setRound(r => r + 1);
+    setSelected(null);
+    setFeedback(null);
+  };
+
+  // Indicador de dificultad
+  const difficulty = round < 4 ? "Fácil" : round < 7 ? "Medio" : "Difícil";
+
+  return (
+    <div className="game-view">
+      <div className="game-header">
+        <div className="game-title-block">
+          <div className="label">Modo 02</div>
+          <h2>Clasificá el elemento</h2>
+        </div>
+        <div className="stats">
+          <div className="stat">Nivel <span className="num">{difficulty}</span></div>
+          <div className="stat">Pregunta <span className="num">{round + 1}/{questions.length}</span></div>
+          <div className="stat">Aciertos <span className="num">{score}</span></div>
+          <button className="btn btn-ghost" onClick={onExit}>← Menú</button>
+        </div>
+      </div>
+
+      <div className="quiz-card">
+        <div className="question-label">¿A qué categoría pertenece?</div>
+        <div style={{display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', marginBottom: '1rem'}}>
+          <div className="pt-cell" style={{width: '120px', height: '120px', flexShrink: 0, background: 'var(--bg)', cursor: 'default'}}>
+            <span className="num" style={{fontSize: '0.9rem'}}>{current.z}</span>
+            <span className="sym" style={{fontSize: '2.4rem'}}>{current.s}</span>
+            <span className="nm" style={{fontSize: '0.7rem'}}>{current.n}</span>
+          </div>
+          <div style={{flex: 1, minWidth: '200px'}}>
+            <p className="question-text" style={{marginBottom: '0.5rem'}}>{current.n}</p>
+            <div style={{fontFamily: 'VT323, monospace', fontSize: '0.75rem', letterSpacing: '0.1em', color: 'var(--ink-soft)'}}>
+              Z = {current.z} · Periodo {current.p} · Grupo {current.g || "—"} · Masa {current.m} u
+            </div>
+          </div>
+        </div>
+
+        <div className="options" style={{gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))'}}>
+          {ANSWERS.map(ans => {
+            let cls = "opt-btn";
+            if (selected) {
+              if (ans.id === correctId) cls += " correct";
+              else if (ans.id === selected.id) cls += " wrong";
+            }
+            return (
+              <button key={ans.id} className={cls} disabled={!!selected} onClick={() => answer(ans)}>
+                <span className={`legend-swatch cat-${ans.cat}`} style={{display: 'inline-block', width: '12px', height: '12px', marginRight: '6px', verticalAlign: 'middle', border: '1px solid var(--ink)'}}></span>
+                {ans.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {feedback && (
+          <>
+            <div className={`feedback ${feedback.ok ? "success" : "error"}`}>{feedback.text}</div>
+            <div className="row-actions">
+              <button className="btn" onClick={next}>
+                {round + 1 >= questions.length ? "Ver resultados" : "Siguiente →"}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- MODO 03: GRUPO Y PERÍODO ----------
+   El alumno debe identificar el grupo Y el período de un elemento dado.
+   Dificultad progresiva: primero elementos de los primeros períodos
+   y grupos principales, luego transición, luego períodos 6 y 7.
+*/
+function ModoGrupoPeriodo({ onExit, onComplete }) {
+  const [questions] = useState(() => {
+    // Solo elementos con grupo definido (excluyo lantánidos/actínidos g=0 o sin grupo)
+    const validos = ELEMENTS.filter(e => e.g && e.g >= 1 && e.g <= 18);
+
+    const easy = validos.filter(e => e.p <= 3);                              // periodos 1-3
+    const medium = validos.filter(e => e.p === 4 && (e.g <= 2 || e.g >= 13)); // p=4, grupos principales
+    const hard = validos.filter(e => e.p >= 4 && e.g >= 3 && e.g <= 12);     // transición
+    const expert = validos.filter(e => e.p >= 5);                             // p=5,6,7
+
+    return [
+      ...shuffle(easy).slice(0, 3),
+      ...shuffle(medium).slice(0, 2),
+      ...shuffle(hard).slice(0, 3),
+      ...shuffle(expert).slice(0, 2),
+    ];
+  });
+
+  const [round, setRound] = useState(0);
+  const [score, setScore] = useState(0);
+  const [grupoSel, setGrupoSel] = useState(null);
+  const [periodoSel, setPeriodoSel] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+
+  const current = questions[round];
+  const checked = feedback !== null;
+
+  const submit = () => {
+    if (checked) return;
+    if (grupoSel == null || periodoSel == null) return;
+    const okGrupo = grupoSel === current.g;
+    const okPeriodo = periodoSel === current.p;
+    const ambos = okGrupo && okPeriodo;
+    if (ambos) {
+      setScore(s => s + 1);
+      setFeedback({
+        ok: true,
+        text: `¡Perfecto! ${current.n} (${current.s}) está en el grupo ${current.g} y período ${current.p}.`
+      });
+    } else if (okGrupo || okPeriodo) {
+      setFeedback({
+        ok: false,
+        partial: true,
+        text: `Casi. ${current.n} está en grupo ${current.g}, período ${current.p}. Acertaste ${okGrupo ? "el grupo" : "el período"}, pero no ${okGrupo ? "el período" : "el grupo"}.`
+      });
+    } else {
+      setFeedback({
+        ok: false,
+        text: `${current.n} está en el grupo ${current.g}, período ${current.p}.`
+      });
+    }
+  };
+
+  const next = () => {
+    if (round + 1 >= questions.length) {
+      onComplete(score, questions.length);
+      return;
+    }
+    setRound(r => r + 1);
+    setGrupoSel(null);
+    setPeriodoSel(null);
+    setFeedback(null);
+  };
+
+  const grupos = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+  const periodos = [1,2,3,4,5,6,7];
+
+  const difficulty = round < 3 ? "Fácil" : round < 5 ? "Medio" : round < 8 ? "Difícil" : "Experto";
+
+  // Estilo para los chips numéricos
+  const chipStyle = (selected, correct, isCorrect, isWrong) => {
+    const base = {
+      padding: '0.55rem 0',
+      minWidth: '36px',
+      fontFamily: 'VT323, monospace',
+      fontSize: '0.95rem',
+      fontWeight: 700,
+      cursor: checked ? 'default' : 'pointer',
+      border: '1.5px solid var(--ink)',
+      background: 'var(--bg)',
+      color: 'var(--ink)',
+      transition: 'all 0.15s',
+      textAlign: 'center'
+    };
+    if (isCorrect) return { ...base, background: 'var(--green)', color: 'var(--bg)', borderColor: 'var(--green)' };
+    if (isWrong) return { ...base, background: 'var(--primary)', color: 'var(--bg)', borderColor: 'var(--primary)' };
+    if (selected === correct) return { ...base, background: 'var(--ink)', color: 'var(--bg)' };
+    return base;
+  };
+
+  return (
+    <div className="game-view">
+      <div className="game-header">
+        <div className="game-title-block">
+          <div className="label">Modo 03</div>
+          <h2>Grupo y período</h2>
+        </div>
+        <div className="stats">
+          <div className="stat">Nivel <span className="num">{difficulty}</span></div>
+          <div className="stat">Pregunta <span className="num">{round + 1}/{questions.length}</span></div>
+          <div className="stat">Aciertos <span className="num">{score}</span></div>
+          <button className="btn btn-ghost" onClick={onExit}>← Menú</button>
+        </div>
+      </div>
+
+      <div className="quiz-card">
+        <div className="question-label">Ubicación en la tabla</div>
+        <div style={{display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap', marginBottom: '1.2rem'}}>
+          <div className={`pt-cell cat-${current.c}`} style={{width: '120px', height: '120px', flexShrink: 0, cursor: 'default'}}>
+            <span className="num" style={{fontSize: '0.9rem'}}>{current.z}</span>
+            <span className="sym" style={{fontSize: '2.4rem'}}>{current.s}</span>
+            <span className="nm" style={{fontSize: '0.7rem'}}>{current.n}</span>
+          </div>
+          <div style={{flex: 1, minWidth: '200px'}}>
+            <p className="question-text" style={{marginBottom: '0.5rem'}}>¿A qué grupo y período pertenece <strong style={{color: 'var(--primary)'}}>{current.n}</strong>?</p>
+            <div style={{fontFamily: 'VT323, monospace', fontSize: '0.75rem', letterSpacing: '0.1em', color: 'var(--ink-soft)'}}>
+              Pista: Z = {current.z} · Masa {current.m} u
+            </div>
+          </div>
+        </div>
+
+        <div style={{marginBottom: '1rem'}}>
+          <div className="question-label" style={{marginBottom: '0.4rem'}}>Grupo</div>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(9, 1fr)', gap: '4px'}}>
+            {grupos.map(g => {
+              const sel = grupoSel === g;
+              const isCorrect = checked && g === current.g;
+              const isWrong = checked && sel && g !== current.g;
+              return (
+                <button
+                  key={g}
+                  style={chipStyle(sel ? g : null, g, isCorrect, isWrong)}
+                  onClick={() => !checked && setGrupoSel(g)}
+                  disabled={checked}
+                >
+                  {g}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{marginBottom: '1rem'}}>
+          <div className="question-label" style={{marginBottom: '0.4rem'}}>Período</div>
+          <div style={{display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', maxWidth: '420px'}}>
+            {periodos.map(p => {
+              const sel = periodoSel === p;
+              const isCorrect = checked && p === current.p;
+              const isWrong = checked && sel && p !== current.p;
+              return (
+                <button
+                  key={p}
+                  style={chipStyle(sel ? p : null, p, isCorrect, isWrong)}
+                  onClick={() => !checked && setPeriodoSel(p)}
+                  disabled={checked}
+                >
+                  {p}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {feedback && <div className={`feedback ${feedback.ok ? "success" : "error"}`}>{feedback.text}</div>}
+
+        <div className="row-actions">
+          {!checked ? (
+            <button className="btn" onClick={submit} disabled={grupoSel == null || periodoSel == null}>
+              Comprobar
+            </button>
+          ) : (
+            <button className="btn" onClick={next}>
+              {round + 1 >= questions.length ? "Ver resultados" : "Siguiente →"}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- MODO 4: EXPLORAR LA TABLA ---------- */
+function ModoExplorar({ onExit }) {
+  const [selected, setSelected] = useState(null);
+  // Buscamos info ampliada cuando exista
+  const enrich = (el) => ELEMENTS.find(e => e.z === el.z) || el;
+
+  return (
+    <div className="game-view">
+      <div className="game-header">
+        <div className="game-title-block">
+          <div className="label">Modo libre</div>
+          <h2>Explorá la tabla</h2>
+        </div>
+        <div className="stats">
+          <button className="btn btn-ghost" onClick={onExit}>← Menú</button>
+        </div>
+      </div>
+
+      <p style={{ fontSize: '1.1rem', marginBottom: '1rem', color: 'var(--ink-soft)'}}>
+        Pasá el mouse sobre cualquier elemento para ver su información. Hacé clic para descubrir un dato curioso.
+      </p>
+
+      <PeriodicTable
+        onCellClick={(el) => setSelected(enrich(el))}
+        showTooltip={true}
+      />
+      <CategoryLegend />
+
+      {selected && (
+        <div className="quiz-card" style={{marginTop: "1.5rem"}}>
+          <div className="question-label">Elemento seleccionado</div>
+          <div style={{display: 'flex', gap: '1.5rem', alignItems: 'flex-start', flexWrap: 'wrap'}}>
+            <div className={`pt-cell cat-${selected.c}`} style={{width: '110px', height: '110px', flexShrink: 0}}>
+              <span className="num" style={{fontSize: '0.85rem'}}>{selected.z}</span>
+              <span className="sym" style={{fontSize: '2.2rem'}}>{selected.s}</span>
+              <span className="nm" style={{fontSize: '0.7rem'}}>{selected.n}</span>
+            </div>
+            <div style={{flex: 1, minWidth: '220px'}}>
+              <h3 style={{fontFamily: 'Bowlby One, sans-serif',  fontSize: '2rem', marginBottom: '0.4rem'}}>{selected.n}</h3>
+              <ul className="clue-list" style={{borderTop: 'none', paddingTop: 0}}>
+                <li>Símbolo: <strong>{selected.s}</strong></li>
+                <li>Número atómico: <strong>{selected.z}</strong></li>
+                {selected.m && <li>Masa atómica: <strong>{selected.m} u</strong></li>}
+                <li>Periodo: <strong>{selected.p}</strong> · Grupo: <strong>{selected.g || "—"}</strong></li>
+                <li>Categoría: <strong>{CAT_LABELS[selected.c] || selected.c}</strong></li>
+                {selected.fact && <li style={{fontStyle: 'italic'}}>{selected.fact}</li>}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- PANTALLA FINAL ---------- */
+function EndScreen({ score, total, onRetry, onMenu, modeName }) {
+  const pct = Math.round((score / total) * 100);
+  let verdict, msg;
+  if (pct === 100) { verdict = "¡PERFECTO!"; msg = "¡Sos una leyenda química! 🧪 Te merecés un Nobel."; }
+  else if (pct >= 80) { verdict = "¡Crack total!"; msg = "Excelente trabajo. Dominás el tema en serio."; }
+  else if (pct >= 60) { verdict = "¡Vas bien!"; msg = "Buen nivel. Repasá los que fallaste y volvé a la carga."; }
+  else if (pct >= 40) { verdict = "En proceso"; msg = "Vas por buen camino. La práctica hace al químico."; }
+  else { verdict = "A repasar"; msg = "Sin drama — la tabla periódica se conquista de a poco. ¡Probá de nuevo!"; }
+
+  return (
+    <div className="game-view">
+      <div className="end-screen">
+        <div style={{fontFamily: 'VT323, monospace', fontSize: '0.75rem', letterSpacing: '0.3em', color: 'var(--primary)'}}>
+          {modeName} · Resultado final
+        </div>
+        <div className="score-big">{score}<span style={{fontSize: '2rem', color: 'var(--ink-soft)'}}>/{total}</span></div>
+        <div className="verdict">— {verdict} —</div>
+        <p className="end-msg">{msg}</p>
+        <div className="end-actions">
+          <button className="btn" onClick={onRetry}>Volver a jugar</button>
+          <button className="btn btn-ghost" onClick={onMenu}>Otro modo</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- APP PRINCIPAL ---------- */
+function App() {
+  const [view, setView] = useState("menu"); // menu | mode1 | mode2 | mode3 | explore | end
+  const [endData, setEndData] = useState(null);
+
+  const finishGame = (modeName) => (score, total) => {
+    setEndData({ score, total, modeName, fromMode: view });
+    setView("end");
+  };
+
+  const goMenu = () => { setView("menu"); setEndData(null); };
+  const retry = () => { if(endData) setView(endData.fromMode); };
+
+  const modes = [
+    { id: "explore", num: "00", title: "Explorá la tabla", desc: "Modo libre. Investigá los 118 elementos y descubrí datos curiosos.", icon: "✦" },
+    { id: "mode1", num: "01", title: "Identifica el elemento", desc: "Te damos las pistas (Z, masa, grupo) y vos elegís cuál es. Dificultad creciente.", icon: "?" },
+    { id: "mode2", num: "02", title: "Clasificá el elemento", desc: "Decidí si es metal alcalino, halógeno, no metal, gas noble... Niveles fácil → difícil.", icon: "⌬" },
+    { id: "mode3", num: "03", title: "Grupo y período", desc: "Indicá a qué grupo y período pertenece el elemento. De los principales a los más raros.", icon: "⊞" },
+  ];
+
+  return (
+    <div>
+      <header className="header">
+        <div className="stamp">¡Nivel<br/>118<br/>UP!</div>
+        <div className="eyebrow">★ JUEGO DE QUÍMICA ★</div>
+        <h1>Tabla Periódica</h1>
+        <div className="subtitle">¡Conocé los 118 elementos jugando!</div>
+      </header>
+
+      {view === "menu" && (
+        <div className="menu">
+          <p className="menu-intro">
+            Cuatro modos con dificultad creciente. ¿Hasta qué nivel podés llegar?<br/>
+            <strong>Elegí tu desafío 👇</strong>
+          </p>
+          <div className="modes-grid">
+            {modes.map(m => (
+              <button key={m.id} className="mode-card" onClick={() => setView(m.id)}>
+                <div className="mode-icon">{m.icon}</div>
+                <div className="mode-num">Modo {m.num}</div>
+                <div className="mode-title">{m.title}</div>
+                <div className="mode-desc">{m.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {view === "mode1" && <ModoIdentificar onExit={goMenu} onComplete={finishGame("Identifica el elemento")} />}
+      {view === "mode2" && <ModoClasificar onExit={goMenu} onComplete={finishGame("Clasificá el elemento")} />}
+      {view === "mode3" && <ModoGrupoPeriodo onExit={goMenu} onComplete={finishGame("Grupo y período")} />}
+      {view === "explore" && <ModoExplorar onExit={goMenu} />}
+      {view === "end" && endData && (
+        <EndScreen
+          score={endData.score}
+          total={endData.total}
+          modeName={endData.modeName}
+          onRetry={retry}
+          onMenu={goMenu}
+        />
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
